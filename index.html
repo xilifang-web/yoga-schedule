@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>瑜伽馆私教排课管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"Microsoft YaHei","PingFang SC",sans-serif;background:#f0f2f5;color:#333;font-size:13px}
+.header{background:#fff;padding:10px 20px;border-bottom:2px solid #e8e8e8}
+.header h1{font-size:18px;font-weight:600}
+.main{display:flex;gap:12px;padding:12px;align-items:flex-start}
+.schedule-area{flex:1;background:#fff;border-radius:8px;padding:12px;overflow:hidden}
+.date-input-row{margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.date-input-row label{font-size:12px;color:#666;white-space:nowrap}
+.date-input-row input{padding:5px 8px;border:1px solid #ddd;border-radius:4px;font-size:12px}
+.day-tabs{display:flex;gap:4px;margin-bottom:8px}
+.day-tab{padding:6px 14px;border:1px solid #ddd;border-bottom:none;border-radius:5px 5px 0 0;background:#fafafa;cursor:pointer;font-size:12px;transition:all .12s;position:relative}
+.day-tab:hover{background:#f0f0f0}
+.day-tab.active{background:#4CAF50;color:#fff;border-color:#4CAF50;font-weight:600}
+.day-tab .tab-date{display:block;font-size:9px;font-weight:400;opacity:.75;margin-top:1px}
+.schedule-title{font-size:13px;font-weight:600;margin-bottom:8px;color:#555}
+.grid-wrap{overflow:auto}
+.grid-table{border-collapse:collapse;font-size:11px;table-layout:fixed}
+.grid-table th,.grid-table td{border:1px solid #e0e0e0;text-align:center}
+.grid-table th{background:#fafafa;padding:3px 1px;font-weight:500;color:#888;white-space:nowrap}
+.grid-table th.time-h{min-width:34px}
+.grid-table th.time-half{color:#bbb;font-size:9px}
+.grid-table .room-label{background:#f5f5f5;font-weight:600;padding:3px 6px;white-space:nowrap;min-width:46px;position:sticky;left:0;z-index:2;font-size:11px}
+.grid-table .time-cell{width:34px;height:22px;cursor:pointer;transition:background .12s;vertical-align:middle;padding:0;overflow:hidden;position:relative}
+.grid-table .time-cell.empty:hover{background:#e3f2fd}
+.grid-table .time-cell.booked{font-size:10px}
+.grid-table .time-cell.dimmed{opacity:.2}
+.grid-table .time-cell.start-cell{font-weight:600}
+.grid-table .time-cell.start-cell .student-name{display:block;font-size:8px;font-weight:400;opacity:.85;line-height:1.1}
+.legend{margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#777;align-items:center}
+.legend-item{display:flex;align-items:center;gap:3px}
+.legend-color{width:12px;height:12px;border-radius:3px;display:inline-block}
+.right-panel{width:240px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+.panel-card{background:#fff;border-radius:8px;padding:12px}
+.panel-card h3{font-size:13px;margin-bottom:10px;color:#333}
+.teacher-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.teacher-btn{padding:7px 2px;border:2px solid #e0e0e0;border-radius:5px;background:#fff;cursor:pointer;font-size:12px;transition:all .12s;color:#333}
+.teacher-btn:hover{border-color:#bbb}
+.teacher-btn.active{color:#fff;font-weight:600}
+.erase-btn{width:100%;margin-top:10px;padding:8px;background:#e74c3c;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:13px;font-weight:500}
+.erase-btn:hover{background:#c0392b}
+.filter-desc{font-size:11px;color:#aaa;margin-bottom:6px}
+.filter-list{font-size:11px;color:#555;max-height:300px;overflow-y:auto}
+.filter-section{margin-bottom:8px}
+.filter-section-header{font-weight:600;padding:4px 0 3px;border-bottom:2px solid}
+.filter-item{padding:3px 6px;border-bottom:1px solid #f5f5f5}
+.filter-empty{color:#bbb;text-align:center;padding:20px 0;font-size:12px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:1000;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:10px;padding:20px;width:380px;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+.modal h3{font-size:16px;margin-bottom:6px}
+.modal-info{font-size:12px;color:#888;margin-bottom:14px;padding:6px 10px;background:#f5f5f5;border-radius:5px}
+.modal label{font-size:12px;color:#555;display:block;margin-bottom:4px;font-weight:500}
+.modal select,.modal input{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:5px;font-size:13px;margin-bottom:12px;outline:none}
+.modal select:focus,.modal input:focus{border-color:#4CAF50}
+.time-row{display:flex;gap:12px;align-items:flex-end;margin-bottom:12px}
+.time-group{flex:1}
+.time-group label{margin-bottom:4px}
+.time-group select{margin-bottom:0}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+.modal-actions button{padding:8px 20px;border:none;border-radius:5px;cursor:pointer;font-size:13px;font-weight:500}
+.btn-confirm{background:#4CAF50;color:#fff}
+.btn-confirm:hover{background:#43a047}
+.btn-cancel{background:#e0e0e0;color:#666}
+.btn-delete{background:#fff;color:#e74c3c;border:1px solid #e74c3c}
+.btn-delete:hover{background:#fdeaea}
+.conflict-warn{color:#e74c3c;font-size:11px;margin-top:-6px;margin-bottom:8px;display:none}
+.conflict-warn.show{display:block}
+.confirm-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1100;justify-content:center;align-items:center}
+.confirm-overlay.show{display:flex}
+.confirm-box{background:#fff;border-radius:10px;padding:24px;width:360px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.confirm-box .confirm-icon{font-size:32px;margin-bottom:10px}
+.confirm-box p{font-size:14px;color:#333;margin-bottom:20px;line-height:1.5}
+.confirm-box .confirm-actions{display:flex;gap:10px;justify-content:center}
+.confirm-box .confirm-actions button{padding:9px 24px;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:500}
+.btn-warn{background:#f39c12;color:#fff}
+.btn-warn:hover{background:#d68910}
+.btn-danger{background:#e74c3c;color:#fff}
+.btn-danger:hover{background:#c0392b}
+.btn-light{background:#e0e0e0;color:#666}
+</style>
+</head>
+<body>
+<div class="header"><h1>瑜伽馆私教排课管理系统</h1></div>
+<div class="main">
+  <div class="schedule-area">
+    <div class="date-input-row">
+      <label>本周周一日期：</label>
+      <input type="date" id="monday-date">
+    </div>
+    <div class="day-tabs" id="day-tabs"></div>
+    <div class="schedule-title" id="schedule-title">教室 x 时间（9:00 - 22:00 / 半小时刻度宏观显示，预约精确到分钟）</div>
+    <div class="grid-wrap">
+      <table class="grid-table">
+        <thead id="grid-head"></thead>
+        <tbody id="grid-body"></tbody>
+      </table>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="right-panel">
+    <div class="panel-card">
+      <h3>预约老师选择</h3>
+      <div class="teacher-grid" id="teacher-grid"></div>
+      <button class="erase-btn" onclick="eraseToday()">一键擦除（当日）</button>
+    </div>
+    <div class="panel-card">
+      <h3>老师筛选视图</h3>
+      <div class="filter-desc">点击老师名高亮当日时段，再次点击取消</div>
+      <div class="filter-list" id="filter-list"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="booking-modal">
+  <div class="modal">
+    <h3 id="modal-title">新增预约</h3>
+    <div class="modal-info" id="modal-info"></div>
+    <label>选择老师（8选1）</label>
+    <select id="modal-teacher"></select>
+    <div class="time-row">
+      <div class="time-group">
+        <label>开始时间</label>
+        <select id="modal-start"></select>
+      </div>
+      <div class="time-group">
+        <label>结束时间</label>
+        <select id="modal-end"></select>
+      </div>
+    </div>
+    <div class="conflict-warn" id="conflict-warn">该教室此时段已有预约，请调整时间</div>
+    <label>学生 / 会员姓名</label>
+    <input type="text" id="modal-student" placeholder="请输入学生姓名" maxlength="20">
+    <div class="modal-actions">
+      <button class="btn-delete" id="btn-delete" onclick="deleteBooking()" style="display:none">删除预约</button>
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-confirm" onclick="confirmBooking()">确认</button>
+    </div>
+  </div>
+</div>
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirm-icon">&#9888;</div>
+    <p id="confirm-msg"></p>
+    <div class="confirm-actions">
+      <button class="btn-light" onclick="closeConfirm()">取消</button>
+      <button id="confirm-ok-btn" class="btn-warn" onclick="confirmOK()">确定</button>
+    </div>
+  </div>
+</div>
+<script>
+var TEACHERS=[
+{name:"洁儿",color:"#e74c3c",bg:"#fdeaea"},
+{name:"晶晶",color:"#3498db",bg:"#ebf5fb"},
+{name:"雅心",color:"#27ae60",bg:"#eafaf1"},
+{name:"晓琳",color:"#e67e22",bg:"#fdf2e9"},
+{name:"梦琪",color:"#8e44ad",bg:"#f5eef8"},
+{name:"若兮",color:"#16a085",bg:"#e8f8f5"},
+{name:"诗韵",color:"#e91e63",bg:"#fce4ec"},
+{name:"清雅",color:"#f39c12",bg:"#fef5e7"}
+];
+var ROOMS=["教室1","教室2","教室3","教室4","教室5","教室6","教室7"];
+var DAYS=["周一","周二","周三","周四","周五","周六","周日"];
+var TIME_SLOTS=[];
+for(var h=9;h<=22;h++){
+TIME_SLOTS.push({label:String(h).padStart(2,"0")+":00",half:false});
+if(h<22)TIME_SLOTS.push({label:String(h).padStart(2,"0")+":30",half:true});
+}
+var MIN_TIME=9*60;
+var MAX_TIME=22*60;
+var allBookings=[{},{},{},{},{},{},{}];
+var weekDates=["","","","","","",""];
+var currentDay=0;
+var bookings=allBookings[0];
+var highlightedTeachers=new Set();
+var currentCtx=null;
+var confirmCallback=null;
+
+function loadData(){
+try{
+var s=localStorage.getItem("yoga_bookings_v4");
+if(s){
+var d=JSON.parse(s);
+if(d.allBookings&&d.allBookings.length===7)allBookings=d.allBookings;
+if(d.weekDates&&d.weekDates.length===7)weekDates=d.weekDates;
+}
+}catch(e){}
+var md=localStorage.getItem("yoga_monday_date_v4");
+if(md){
+document.getElementById("monday-date").value=md;
+weekDates=calcWeekDates(md);
+}
+bookings=allBookings[currentDay];
+}
+function saveData(){
+localStorage.setItem("yoga_bookings_v4",JSON.stringify({allBookings:allBookings,weekDates:weekDates}));
+}
+function saveMondayDate(dateStr){
+localStorage.setItem("yoga_monday_date_v4",dateStr);
+weekDates=calcWeekDates(dateStr);
+saveData();
+renderDayTabs();
+updateScheduleTitle();
+}
+
+function calcWeekDates(mondayStr){
+if(!mondayStr)return["","","","","","",""];
+var parts=mondayStr.split("-");
+var d=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2]));
+var dates=[];
+for(var i=0;i<7;i++){
+var dd=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);
+dates.push((dd.getMonth()+1)+"月"+dd.getDate()+"日");
+}
+return dates;
+}
+
+function timeToMin(t){
+var p=t.split(":");
+return parseInt(p[0])*60+parseInt(p[1]);
+}
+function minToTime(m){
+var h=Math.floor(m/60);
+var mm=m%60;
+return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0");
+}
+function genTimeOptions(){
+var opts=[];
+for(var m=MIN_TIME;m<=MAX_TIME;m++)opts.push(minToTime(m));
+return opts;
+}
+
+function checkConflict(roomIdx,startMin,endMin,excludeKey){
+for(var key in bookings){
+if(excludeKey&&key===excludeKey)continue;
+var bk=bookings[key];
+if(bk.roomIdx===roomIdx&&bk.startMin<endMin&&startMin<bk.endMin)return true;
+}
+return false;
+}
+
+function renderDayTabs(){
+var c=document.getElementById("day-tabs");
+c.innerHTML="";
+DAYS.forEach(function(day,idx){
+var b=document.createElement("button");
+b.className="day-tab";
+if(idx===currentDay)b.classList.add("active");
+var html=day;
+if(weekDates[idx])html+='<span class="tab-date">'+weekDates[idx]+'</span>';
+b.innerHTML=html;
+b.onclick=function(){switchDay(idx);};
+c.appendChild(b);
+});
+}
+
+function switchDay(idx){
+currentDay=idx;
+bookings=allBookings[idx];
+highlightedTeachers.clear();
+renderDayTabs();
+updateScheduleTitle();
+renderGrid();
+renderTeacherPanel();
+renderFilterView();
+}
+
+function updateScheduleTitle(){
+var dayLabel=DAYS[currentDay];
+var dateLabel=weekDates[currentDay]?(" "+weekDates[currentDay]):"";
+document.getElementById("schedule-title").textContent=dayLabel+dateLabel+" | 教室 x 时间（9:00-22:00 / 半小时刻度 / 预约精确到分钟）";
+}
+
+function renderGridHead(){
+var th_el=document.getElementById("grid-head");
+th_el.innerHTML="";
+var tr=document.createElement("tr");
+var th=document.createElement("th");
+th.textContent="教室";
+th.style.minWidth="46px";
+th.style.position="sticky";
+th.style.left="0";
+th.style.zIndex="3";
+th.style.background="#fafafa";
+tr.appendChild(th);
+TIME_SLOTS.forEach(function(ts){
+var th2=document.createElement("th");
+th2.textContent=ts.label;
+th2.className=ts.half?"time-h time-half":"time-h";
+tr.appendChild(th2);
+});
+th_el.appendChild(tr);
+}
+
+function renderGrid(){
+var tb=document.getElementById("grid-body");
+tb.innerHTML="";
+var anyH=highlightedTeachers.size>0;
+ROOMS.forEach(function(room,ri){
+var tr=document.createElement("tr");
+var tdr=document.createElement("td");
+tdr.className="room-label";
+tdr.textContent=room;
+tr.appendChild(tdr);
+TIME_SLOTS.forEach(function(ts){
+var td=document.createElement("td");
+td.className="time-cell";
+var slotMin=timeToMin(ts.label);
+var slotEndMin=slotMin+30;
+var foundBooking=null;
+var isStart=false;
+for(var key in bookings){
+var bk=bookings[key];
+if(bk.roomIdx!==ri)continue;
+if(bk.startMin<slotEndMin&&slotMin<bk.endMin){
+foundBooking=bk;
+foundBooking.key=key;
+if(bk.startMin>=slotMin&&bk.startMin<slotEndMin)isStart=true;
+break;
+}
+}
+if(foundBooking){
+var tc=TEACHERS[foundBooking.teacherIdx];
+td.classList.add("booked");
+td.dataset.key=foundBooking.key;
+if(isStart)td.classList.add("start-cell");
+if(highlightedTeachers.has(foundBooking.teacherIdx)){
+td.style.background=tc.color;
+td.style.color="#fff";
+td.style.fontWeight="600";
+if(isStart){
+var timeInfo=minToTime(foundBooking.startMin)+"-"+minToTime(foundBooking.endMin);
+td.innerHTML=tc.name+'<span class="student-name">'+foundBooking.student+'</span>';
+td.title=timeInfo+" | "+foundBooking.student;
+}else{
+td.innerHTML=tc.name;
+td.title=timeInfo;
+}
+}else if(anyH){
+td.classList.add("dimmed");
+td.style.background=tc.bg;
+td.style.color=tc.color;
+td.textContent=tc.name;
+}else{
+td.style.background=tc.bg;
+td.style.color=tc.color;
+td.textContent=tc.name;
+}
+td.onclick=function(){openEditModal(foundBooking.key);};
+}else{
+td.classList.add("empty");
+td.onclick=function(){openBookingModal(ri,slotMin);};
+}
+tr.appendChild(td);
+});
+tb.appendChild(tr);
+});
+}
+
+function renderLegend(){
+var el=document.getElementById("legend");
+el.innerHTML="";
+var s1=document.createElement("span");
+s1.className="legend-item";
+s1.innerHTML="<span class='legend-color' style='background:#fff;border:1px solid #ccc'></span>空闲";
+el.appendChild(s1);
+TEACHERS.forEach(function(t){
+var s=document.createElement("span");
+s.className="legend-item";
+s.innerHTML="<span class='legend-color' style='background:"+t.color+"'></span>"+t.name;
+el.appendChild(s);
+});
+}
+
+function renderTeacherPanel(){
+var c=document.getElementById("teacher-grid");
+c.innerHTML="";
+TEACHERS.forEach(function(tc,idx){
+var b=document.createElement("button");
+b.className="teacher-btn";
+b.textContent=tc.name;
+if(highlightedTeachers.has(idx)){
+b.classList.add("active");
+b.style.background=tc.color;
+b.style.borderColor=tc.color;
+}
+b.onclick=function(){toggleHighlight(idx);};
+c.appendChild(b);
+});
+}
+
+function renderFilterView(){
+var c=document.getElementById("filter-list");
+c.innerHTML="";
+if(highlightedTeachers.size===0){
+c.innerHTML="<div class='filter-empty'>点击上方老师名查看当日排课</div>";
+return;
+}
+var dayLabel=DAYS[currentDay];
+var dateLabel=weekDates[currentDay]?(" "+weekDates[currentDay]):"";
+highlightedTeachers.forEach(function(ti){
+var tc=TEACHERS[ti];
+var sec=document.createElement("div");
+sec.className="filter-section";
+var hd=document.createElement("div");
+hd.className="filter-section-header";
+hd.style.color=tc.color;
+hd.style.borderColor=tc.color;
+hd.textContent=tc.name;
+sec.appendChild(hd);
+var list=[];
+for(var key in bookings){
+if(bookings[key].teacherIdx===ti)list.push({key:key,bk:bookings[key]});
+}
+list.sort(function(a,b){return a.bk.startMin-b.bk.startMin;});
+if(list.length===0){
+var em=document.createElement("div");
+em.className="filter-item";
+em.style.color="#bbb";
+em.textContent=dayLabel+dateLabel+" 暂无预约";
+sec.appendChild(em);
+}else{
+list.forEach(function(item){
+var it=document.createElement("div");
+it.className="filter-item";
+var timeStr=minToTime(item.bk.startMin)+"-"+minToTime(item.bk.endMin);
+it.innerHTML=ROOMS[item.bk.roomIdx]+" "+timeStr+" &nbsp;<strong>"+item.bk.student+"</strong>";
+sec.appendChild(it);
+});
+}
+c.appendChild(sec);
+});
+}
+
+function toggleHighlight(ti){
+if(highlightedTeachers.has(ti))highlightedTeachers.delete(ti);
+else highlightedTeachers.add(ti);
+renderGrid();
+renderTeacherPanel();
+renderFilterView();
+}
+
+function populateTimeSelects(){
+var opts=genTimeOptions();
+var sel1=document.getElementById("modal-start");
+var sel2=document.getElementById("modal-end");
+sel1.innerHTML="";
+sel2.innerHTML="";
+opts.forEach(function(t){
+var o1=document.createElement("option");
+o1.value=t;o1.textContent=t;sel1.appendChild(o1);
+var o2=document.createElement("option");
+o2.value=t;o2.textContent=t;sel2.appendChild(o2);
+});
+sel1.onchange=checkConflictInModal;
+sel2.onchange=checkConflictInModal;
+}
+
+function checkConflictInModal(){
+var startMin=timeToMin(document.getElementById("modal-start").value);
+var endMin=timeToMin(document.getElementById("modal-end").value);
+var warn=document.getElementById("conflict-warn");
+if(endMin<=startMin){
+warn.textContent="结束时间必须晚于开始时间";
+warn.classList.add("show");
+return true;
+}
+var excludeKey=currentCtx&&currentCtx.type==="edit"?currentCtx.key:null;
+if(checkConflict(currentCtx.roomIdx,startMin,endMin,excludeKey)){
+warn.textContent="该教室此时段已有预约，请调整时间";
+warn.classList.add("show");
+return true;
+}
+warn.classList.remove("show");
+return false;
+}
+
+function openBookingModal(ri,slotMin){
+currentCtx={type:"new",roomIdx:ri};
+document.getElementById("modal-title").textContent="新增预约";
+var dayLabel=DAYS[currentDay]+(weekDates[currentDay]?" "+weekDates[currentDay]:"");
+document.getElementById("modal-info").textContent=dayLabel+" | "+ROOMS[ri];
+document.getElementById("btn-delete").style.display="none";
+var sel=document.getElementById("modal-teacher");
+sel.innerHTML="";
+TEACHERS.forEach(function(t,idx){
+var o=document.createElement("option");
+o.value=idx;o.textContent=t.name;sel.appendChild(o);
+});
+document.getElementById("modal-start").value=minToTime(slotMin);
+document.getElementById("modal-end").value=minToTime(Math.min(slotMin+60,MAX_TIME));
+document.getElementById("modal-student").value="";
+document.getElementById("conflict-warn").classList.remove("show");
+document.getElementById("booking-modal").classList.add("show");
+setTimeout(function(){document.getElementById("modal-student").focus();},80);
+}
+
+function openEditModal(key){
+var bk=bookings[key];
+if(!bk)return;
+currentCtx={type:"edit",key:key,roomIdx:bk.roomIdx};
+document.getElementById("modal-title").textContent="编辑预约";
+var dayLabel=DAYS[currentDay]+(weekDates[currentDay]?" "+weekDates[currentDay]:"");
+document.getElementById("modal-info").textContent=dayLabel+" | "+ROOMS[bk.roomIdx];
+document.getElementById("btn-delete").style.display="inline-block";
+var sel=document.getElementById("modal-teacher");
+sel.innerHTML="";
+TEACHERS.forEach(function(t,idx){
+var o=document.createElement("option");
+o.value=idx;o.textContent=t.name;sel.appendChild(o);
+});
+sel.value=bk.teacherIdx;
+document.getElementById("modal-start").value=minToTime(bk.startMin);
+document.getElementById("modal-end").value=minToTime(bk.endMin);
+document.getElementById("modal-student").value=bk.student;
+document.getElementById("conflict-warn").classList.remove("show");
+document.getElementById("booking-modal").classList.add("show");
+}
+
+function confirmBooking(){
+var teacherIdx=parseInt(document.getElementById("modal-teacher").value);
+var startMin=timeToMin(document.getElementById("modal-start").value);
+var endMin=timeToMin(document.getElementById("modal-end").value);
+var student=document.getElementById("modal-student").value.trim();
+if(!student){alert("请输入学生姓名");return;}
+if(endMin<=startMin){alert("结束时间必须晚于开始时间");return;}
+if(checkConflictInModal()){alert("时间冲突，请调整后重试");return;}
+var key;
+if(currentCtx.type==="new")key="b"+Date.now()+"_"+Math.floor(Math.random()*10000);
+else key=currentCtx.key;
+bookings[key]={roomIdx:currentCtx.roomIdx,teacherIdx:teacherIdx,startMin:startMin,endMin:endMin,student:student};
+saveData();
+closeModal();
+renderGrid();
+renderFilterView();
+}
+
+function deleteBooking(){
+if(currentCtx&&currentCtx.type==="edit"){
+delete bookings[currentCtx.key];
+saveData();
+closeModal();
+renderGrid();
+renderFilterView();
+}
+}
+
+function closeModal(){
+document.getElementById("booking-modal").classList.remove("show");
+currentCtx=null;
+}
+
+function eraseToday(){
+var dayBookings=allBookings[currentDay];
+var count=Object.keys(dayBookings).length;
+if(count===0){alert("当前日期没有预约数据");return;}
+var dayLabel=DAYS[currentDay];
+var dateLabel=weekDates[currentDay]?(" "+weekDates[currentDay]):"";
+showConfirm("确定要清除"+dayLabel+dateLabel+"的所有预约吗？\n（共 "+count+" 条预约）",function(){
+showConfirm("再次确认：清除后数据不可恢复，确定继续吗？",function(){
+allBookings[currentDay]={};
+bookings=allBookings[currentDay];
+highlightedTeachers.clear();
+saveData();
+renderGrid();
+renderTeacherPanel();
+renderFilterView();
+},true);
+},false);
+}
+
+function showConfirm(msg,callback,isDanger){
+document.getElementById("confirm-msg").textContent=msg;
+confirmCallback=callback;
+var btn=document.getElementById("confirm-ok-btn");
+btn.className=isDanger?"btn-danger":"btn-warn";
+btn.textContent=isDanger?"确认清除":"确定";
+document.getElementById("confirm-icon").innerHTML=isDanger?"&#9888;":"&#9888;";
+document.getElementById("confirm-overlay").classList.add("show");
+}
+function closeConfirm(){
+document.getElementById("confirm-overlay").classList.remove("show");
+confirmCallback=null;
+}
+function confirmOK(){
+var cb=confirmCallback;
+closeConfirm();
+if(cb)cb();
+}
+
+document.getElementById("booking-modal").addEventListener("click",function(e){if(e.target===this)closeModal();});
+document.getElementById("confirm-overlay").addEventListener("click",function(e){if(e.target===this)closeConfirm();});
+document.addEventListener("keydown",function(e){
+if(e.key==="Escape"){closeModal();closeConfirm();}
+if(e.key==="Enter"&&document.getElementById("booking-modal").classList.contains("show"))confirmBooking();
+});
+
+document.getElementById("monday-date").addEventListener("change",function(e){
+if(e.target.value)saveMondayDate(e.target.value);
+});
+
+loadData();
+populateTimeSelects();
+renderDayTabs();
+updateScheduleTitle();
+renderGridHead();
+renderGrid();
+renderLegend();
+renderTeacherPanel();
+renderFilterView();
+</script>
+</body>
+</html>
